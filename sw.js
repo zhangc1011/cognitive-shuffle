@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cognitive-shuffle-v5';
+const CACHE_NAME = 'cognitive-shuffle-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
