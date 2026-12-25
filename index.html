@@ -662,6 +662,20 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    details.sub-opt {
+      font-size: 12px;
+      color: var(--text-faint);
+    }
+
+    details.sub-opt summary {
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    details.sub-opt .control-row {
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
@@ -752,42 +766,32 @@
 
       <div class="control-row">
         <div class="control-head">
-          <span>语速</span>
-          <strong id="rateLabel">0.80×</strong>
+          <span>语音速度</span>
+          <strong id="rateLabel">1.00×</strong>
         </div>
-        <input type="range" id="rateRange" min="0.55" max="1.05" step="0.05" value="0.80" />
+        <input type="range" id="rateRange" min="0.75" max="1.25" step="0.05" value="1.00" />
       </div>
 
       <div class="control-row">
         <div class="control-head">
-          <span>语音音量</span>
-          <strong id="voiceVolLabel">65%</strong>
+          <span>语音音量（iPhone 由侧键控制）</span>
+          <strong id="voiceVolLabel">85%</strong>
         </div>
-        <input type="range" id="voiceVolRange" min="0.15" max="1" step="0.05" value="0.65" />
-      </div>
-
-      <div class="control-row">
-        <div class="control-head">
-          <span>柔和底噪（粉红噪音）</span>
-          <strong id="noiseVolLabel">8%</strong>
-        </div>
-        <input type="range" id="noiseVolRange" min="0" max="0.35" step="0.01" value="0.08" />
-      </div>
-
-      <div class="control-row">
-        <div class="control-head">
-          <span>朗读音色</span>
-          <span id="voiceCount" style="font-size:11px;color:var(--text-faint);">加载中</span>
-        </div>
-        <select class="select-input" id="voiceSelect">
-          <option value="">自动选择中文柔和音色</option>
-        </select>
+        <input type="range" id="voiceVolRange" min="0.2" max="1" step="0.05" value="0.85" />
       </div>
 
       <div class="toggle-row">
-        <span>混入随机修饰词（提升新鲜感）</span>
+        <span>柔和粉红噪音底噪（关闭时仍保活锁屏）</span>
         <label class="switch">
-          <input type="checkbox" id="comboToggle" checked />
+          <input type="checkbox" id="noiseToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <span>随机词混入微画面（全自然音色）</span>
+        <label class="switch">
+          <input type="checkbox" id="mixScenesToggle" checked />
           <span class="slider"></span>
         </label>
       </div>
@@ -806,9 +810,17 @@
         <button class="ghost-btn" id="resetBtn">重置</button>
       </div>
 
+      <details class="sub-opt">
+        <summary>备用系统音色（仅自定义词库使用）</summary>
+        <div class="control-row">
+          <select class="select-input" id="voiceSelect">
+            <option value="">自动选择中文柔和音色</option>
+          </select>
+        </div>
+      </details>
+
       <div class="note" id="bankStats">
-        当前词库：加载中<br />
-        提示：浏览器实时语音（speechSynthesis）在手机<strong>锁屏</strong>后可能被系统挂起。睡前建议点「暗屏」并调低屏幕亮度（OLED 纯黑几乎不发光）。若要真正锁屏后台播报，需改用预生成 MP3 音频流。
+        音频库加载中…
       </div>
     </div>
   </div>
@@ -825,7 +837,7 @@
   <div class="modal-backdrop" id="customModal">
     <div class="modal">
       <h2>自定义词库</h2>
-      <p>每行一个词或短画面，保存后会替代默认基础词库；留空恢复内置词库。</p>
+      <p>每行一个词或短画面，保存后会替代默认基础词库；留空恢复内置自然语音词库。</p>
       <textarea id="customTextarea" placeholder="例如：&#10;温热的陶瓷杯&#10;窗台上的绿萝&#10;折纸小船"></textarea>
       <div class="modal-actions">
         <button class="ghost-btn" id="closeCustomBtn">取消</button>
@@ -836,6 +848,10 @@
   </div>
 
   <div class="toast" id="toast"></div>
+
+  <!-- Real HTML5 Audio Elements for reliable cross-browser & iOS lock-screen playback -->
+  <audio id="voiceAudio" preload="auto" playsinline></audio>
+  <audio id="bedAudio" preload="auto" loop playsinline></audio>
 
   <script>
     (() => {
@@ -892,25 +908,6 @@
         '腰果', '豆荚', '黄瓜', '番茄', '豌豆', '白萝卜', '藕片', '土豆'
       ];
 
-      // Neutral sensory/visual modifiers for dynamic randomization
-      const MODIFIERS = [
-        '浅白色的', '暖黄色的', '淡蓝色的', '淡绿色的', '米白色的', '灰蓝色的',
-        '毛茸茸的', '圆润的', '软软的', '平滑的', '微凉的', '晒暖的',
-        '木质的', '陶瓷的', '亚麻的', '编织的', '透明的', '磨砂的',
-        '小小的', '宽宽的', '折纸的', '手绘的', '旧旧的', '轻飘飘的',
-        '沾着露水的', '安静的', '淡紫色的', '浅粉色的', '银白色的', '浅灰色的'
-      ];
-
-      const NOUNS_FOR_COMBO = [
-        '小杯子', '纸船', '风铃', '羽毛', '抱枕', '木盒', '石子', '小碗',
-        '纽扣', '围巾', '篮子', '花盆', '贝壳', '玻璃球', '风车', '树叶',
-        '云朵', '小灯笼', '木勺', '布偶', '折扇', '气球', '信封', '笔记本',
-        '茶杯', '小椅子', '毛毯', '蜡烛', '小沙漏', '蘑菇', '小蘑菇', '丝带',
-        '秋千', '圆桌', '罐子', '拖鞋', '画笔', '草帽', '钥匙', '方巾',
-        '松果', '鹅卵石', '雨伞', '铃铛', '书签', '地毯', '泡泡', '坐垫',
-        '枕头', '木牌', '小勺子', '明信片', '小木船', '毛线球', '窗帘', '花瓶'
-      ];
-
       const DEFAULT_SCENES = [
         '窗台上晒着太阳的一盆绿萝',
         '平静的湖面上飘着一片白羽毛',
@@ -964,16 +961,6 @@
         '一只白猫蜷缩在晒暖的草编垫上'
       ];
 
-      // Dynamic mini-scene generator pieces
-      const SCENE_PLACES = [
-        '木桌上', '窗台边', '浅草地上', '屋檐下', '平静的湖边',
-        '鹅卵石小路上', '阳台的藤椅上', '阳光照到的角落', '安静的庭院里',
-        '细软的沙滩上', '清澈的小溪旁', '松软的落叶上', '木桥栏杆上', '书架的角落'
-      ];
-      const SCENE_STATES = [
-        '静静放着', '轻轻停着', '慢慢滚过', '被微风吹动着', '微微发着暖光', '倒映在水中'
-      ];
-
       const PINYIN_BANK = {
         B: ['白云', '杯子', '贝壳', '薄荷', '布偶', '板栗', '白鸽', '饼干', '百叶窗', '抱枕'],
         C: ['草地', '茶杯', '窗帘', '彩虹', '长凳', '橙子', '瓷碗', '刺猬', '雏菊', '草帽'],
@@ -1018,17 +1005,17 @@
       ];
 
       // --- Storage & State ---
-      const STORAGE_KEY = 'cognitive_shuffle_prefs_v2';
+      const STORAGE_KEY = 'cognitive_shuffle_prefs_v3';
       const CUSTOM_KEY = 'cognitive_shuffle_custom_words_v1';
 
       const defaultPrefs = {
         mode: 'mix',
         timerMin: 20,
         intervalSec: 9,
-        rate: 0.80,
-        voiceVol: 0.65,
-        noiseVol: 0.08,
-        combo: true,
+        rate: 1.00,
+        voiceVol: 0.85,
+        noiseOn: true,
+        mixScenes: true,
         jitter: true,
         voiceURI: ''
       };
@@ -1037,6 +1024,7 @@
       if (!['mix', 'scenes', 'pinyin'].includes(prefs.mode)) prefs.mode = 'mix';
       let customWords = loadJSON(CUSTOM_KEY, []);
 
+      let audioManifest = null; // { voice, rate, count, items: { text: filename } }
       let isPlaying = false;
       let nextTimerId = null;
       let wordSwapTimerId = null;
@@ -1047,19 +1035,16 @@
       let wakeLock = null;
       let wordCountSpoken = 0;
 
-      // Shuffle queues + cross-round anti-repeat
+      // Shuffle queues
       let wordQueue = [];
       let sceneQueue = [];
       let seedQueue = [];
       let lastOutput = '';
       let pinyinState = null;
 
-      // Web Audio pink noise
-      let audioCtx = null;
-      let noiseSource = null;
-      let noiseGain = null;
-
       // --- DOM Refs ---
+      const voiceAudio = document.getElementById('voiceAudio');
+      const bedAudio = document.getElementById('bedAudio');
       const stage = document.getElementById('stage');
       const wordDisplay = document.getElementById('wordDisplay');
       const wordSub = document.getElementById('wordSub');
@@ -1077,12 +1062,10 @@
       const rateLabel = document.getElementById('rateLabel');
       const voiceVolRange = document.getElementById('voiceVolRange');
       const voiceVolLabel = document.getElementById('voiceVolLabel');
-      const noiseVolRange = document.getElementById('noiseVolRange');
-      const noiseVolLabel = document.getElementById('noiseVolLabel');
-      const voiceSelect = document.getElementById('voiceSelect');
-      const voiceCount = document.getElementById('voiceCount');
-      const comboToggle = document.getElementById('comboToggle');
+      const noiseToggle = document.getElementById('noiseToggle');
+      const mixScenesToggle = document.getElementById('mixScenesToggle');
       const jitterToggle = document.getElementById('jitterToggle');
+      const voiceSelect = document.getElementById('voiceSelect');
       const bankStats = document.getElementById('bankStats');
       const blackout = document.getElementById('blackout');
       const blackoutWord = document.getElementById('blackoutWord');
@@ -1118,7 +1101,6 @@
           const j = Math.floor(Math.random() * (i + 1));
           [copy[i], copy[j]] = [copy[j], copy[i]];
         }
-        // Prevent immediate back-to-back repeat across rounds (queue pops from end)
         if (avoidFirst && copy.length > 1 && copy[copy.length - 1] === avoidFirst) {
           const swapIdx = Math.floor(Math.random() * (copy.length - 1));
           [copy[copy.length - 1], copy[swapIdx]] = [copy[swapIdx], copy[copy.length - 1]];
@@ -1126,20 +1108,28 @@
         return copy;
       }
 
-      function pickRandom(arr) {
-        return arr[Math.floor(Math.random() * arr.length)];
+      // --- Load Pre-generated Neural Audio Manifest ---
+      async function loadAudioManifest() {
+        try {
+          const resp = await fetch('./audio/manifest.json', { cache: 'no-cache' });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.items && Object.keys(data.items).length > 0) {
+              audioManifest = data;
+            }
+          }
+        } catch {}
+        updateBankStats();
       }
 
-      // --- Voices ---
+      // --- Fallback System Voices (only used if a phrase has no MP3) ---
       let availableVoices = [];
+      const WEIRD_VOICE_RE = /grandpa|grandma|eddy|flo|reed|rocko|sandy|shelley|bahh|albert|bad news|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|novelty/i;
       function populateVoices() {
-        if (!('speechSynthesis' in window)) {
-          voiceCount.textContent = '不支持语音';
-          return;
-        }
+        if (!('speechSynthesis' in window)) return;
         const all = window.speechSynthesis.getVoices() || [];
-        const zhVoices = all.filter(v => /zh|cmn|chinese|mandarin/i.test(v.lang + ' ' + v.name));
-        availableVoices = zhVoices.length ? zhVoices : all;
+        const zhVoices = all.filter(v => /zh|cmn|chinese|mandarin/i.test(v.lang + ' ' + v.name) && !WEIRD_VOICE_RE.test(v.name));
+        availableVoices = zhVoices.length ? zhVoices : all.filter(v => !WEIRD_VOICE_RE.test(v.name));
         const prev = prefs.voiceURI;
         voiceSelect.innerHTML = '<option value="">自动选择中文柔和音色</option>';
         availableVoices.forEach(v => {
@@ -1148,10 +1138,7 @@
           opt.textContent = `${v.name} (${v.lang})`;
           voiceSelect.appendChild(opt);
         });
-        if (prev && availableVoices.some(v => v.voiceURI === prev)) {
-          voiceSelect.value = prev;
-        }
-        voiceCount.textContent = zhVoices.length ? `${zhVoices.length} 个中文音色` : (all.length ? `${all.length} 个音色` : '加载中');
+        if (prev && availableVoices.some(v => v.voiceURI === prev)) voiceSelect.value = prev;
       }
 
       function pickVoice() {
@@ -1164,8 +1151,8 @@
           let s = 0;
           if (/zh[-_]CN/i.test(v.lang)) s += 10;
           else if (/zh/i.test(v.lang)) s += 5;
-          if (/natural|online|enhanced|premium|ting-?ting|xiaoxiao|yating|meijia|sinji|yu-?shu/i.test(v.name)) s += 6;
-          if (v.localService) s += 2;
+          if (/xiaoxiao|xiaoyi|natural|neural|enhanced|premium|meijia|sinji|ting-?ting/i.test(v.name)) s += 8;
+          if (WEIRD_VOICE_RE.test(v.name)) s -= 50;
           return s;
         };
         return availableVoices.slice().sort((a, b) => score(b) - score(a))[0] || null;
@@ -1185,75 +1172,54 @@
         return Math.max(0.08, remain / fadeMs);
       }
 
-      // --- Pink Noise Bed ---
-      function ensureNoiseStarted() {
-        if (prefs.noiseVol <= 0) {
-          stopNoise();
-          return;
+      // --- Continuous Bed Audio (Soft Pink Noise or Silent Keep-Alive) ---
+      function getBedSrc() {
+        return prefs.noiseOn ? './audio/pink_noise.wav' : './audio/silence.wav';
+      }
+
+      function syncBedAudio(forcePlay) {
+        const wanted = getBedSrc();
+        if (!bedAudio.src.endsWith(wanted.slice(1))) {
+          bedAudio.src = wanted;
         }
         try {
-          if (!audioCtx) {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return;
-            audioCtx = new Ctx();
-          }
-          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-          if (!noiseSource) {
-            const bufferSize = audioCtx.sampleRate * 4;
-            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-            const data = buffer.getChannelData(0);
-            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-            for (let i = 0; i < bufferSize; i++) {
-              const white = Math.random() * 2 - 1;
-              b0 = 0.99886 * b0 + white * 0.0555179;
-              b1 = 0.99332 * b1 + white * 0.0750759;
-              b2 = 0.96900 * b2 + white * 0.1538520;
-              b3 = 0.86650 * b3 + white * 0.3104856;
-              b4 = 0.55000 * b4 + white * 0.5329522;
-              b5 = -0.7616 * b5 - white * 0.0168980;
-              data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
-              b6 = white * 0.115926;
-            }
-            const source = audioCtx.createBufferSource();
-            source.buffer = buffer;
-            source.loop = true;
-
-            const filter = audioCtx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.value = 900;
-
-            const gain = audioCtx.createGain();
-            gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-            source.connect(filter);
-            filter.connect(gain);
-            gain.connect(audioCtx.destination);
-            source.start();
-
-            noiseSource = source;
-            noiseGain = gain;
-          }
-          updateNoiseVolume();
+          bedAudio.volume = prefs.noiseOn ? Math.max(0.05, getFadeFactor()) : 0.01;
         } catch {}
+        if (forcePlay || isPlaying) {
+          bedAudio.play().catch(() => {});
+        }
       }
 
-      function updateNoiseVolume() {
-        if (!audioCtx || !noiseGain) return;
-        const target = isPlaying ? Math.max(0.0001, prefs.noiseVol * getFadeFactor()) : 0.0001;
-        noiseGain.gain.cancelScheduledValues(audioCtx.currentTime);
-        noiseGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.35);
+      function stopBedAudio() {
+        try { bedAudio.pause(); } catch {}
       }
 
-      function stopNoise() {
-        if (noiseGain && audioCtx) {
-          noiseGain.gain.cancelScheduledValues(audioCtx.currentTime);
-          noiseGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.2);
+      // Bulletproof lock-screen cadence check driven by native <audio loop> timeupdate
+      bedAudio.addEventListener('timeupdate', () => {
+        if (!isPlaying) return;
+        if (endTimeMs && Date.now() >= endTimeMs) {
+          finishSession();
+          return;
         }
-        if (noiseSource) {
-          const s = noiseSource;
-          noiseSource = null;
-          noiseGain = null;
-          setTimeout(() => { try { s.stop(); s.disconnect(); } catch {} }, 500);
+        if (nextTriggerMs > 0 && Date.now() >= nextTriggerMs) {
+          stepOnce();
         }
+      });
+
+      // --- Media Session (iPhone/Android Lock Screen Controls) ---
+      function updateMediaSession(title) {
+        if (!('mediaSession' in navigator)) return;
+        const modeNames = { mix: '随机词', scenes: '微画面', pinyin: '拼音法' };
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: title || '晚安洗牌',
+            artist: '晚安洗牌 · 助眠音频',
+            album: modeNames[prefs.mode] || '助眠'
+          });
+          navigator.mediaSession.setActionHandler('play', () => { if (!isPlaying) startSession(); });
+          navigator.mediaSession.setActionHandler('pause', () => { if (isPlaying) pauseSession(); });
+          navigator.mediaSession.setActionHandler('nexttrack', () => { if (isPlaying) stepOnce(); else startSession(); });
+        } catch {}
       }
 
       // --- Wake Lock ---
@@ -1268,10 +1234,7 @@
 
       async function releaseWakeLock() {
         try {
-          if (wakeLock) {
-            await wakeLock.release();
-            wakeLock = null;
-          }
+          if (wakeLock) { await wakeLock.release(); wakeLock = null; }
         } catch {}
       }
 
@@ -1279,39 +1242,22 @@
         if (document.visibilityState === 'visible' && isPlaying) requestWakeLock();
       });
 
-      // --- Multi-Layer Randomized Prompt Engine ---
+      // --- Word Selection ---
       function getWordBank() {
         return customWords.length ? customWords : DEFAULT_WORDS;
       }
 
-      function generateComboWord() {
-        const mod = pickRandom(MODIFIERS);
-        const noun = pickRandom(NOUNS_FOR_COMBO);
-        return mod + noun;
-      }
-
-      function generateDynamicScene() {
-        return `${pickRandom(SCENE_PLACES)}${pickRandom(SCENE_STATES)}${pickRandom(MODIFIERS)}${pickRandom(NOUNS_FOR_COMBO)}`;
-      }
-
       function updateBankStats() {
         const baseCount = getWordBank().length;
-        const comboCount = MODIFIERS.length * NOUNS_FOR_COMBO.length;
-        const sceneCombo = SCENE_PLACES.length * SCENE_STATES.length * comboCount;
-        const label = customWords.length ? `自定义 ${baseCount} 词` : `内置 ${baseCount} 词`;
-        bankStats.innerHTML =
-          `当前词库：${label} · ${DEFAULT_SCENES.length} 微画面 · ${SEED_WORDS.length} 组拼音引导词` +
-          `（开启动态组合后可扩展 ${comboCount.toLocaleString()} 种短语 / 无限微画面）。<br />` +
-          `提示：浏览器实时语音（speechSynthesis）在手机<strong>锁屏</strong>后可能被系统挂起。睡前建议点「暗屏」并调低屏幕亮度（OLED 纯黑几乎不发光）。若需真正锁屏后台播报，下一步可改用预生成 MP3 音频流。`;
+        const label = customWords.length ? `自定义 ${baseCount} 词` : `内置 ${baseCount} 词 · ${DEFAULT_SCENES.length} 微画面 · ${SEED_WORDS.length} 组拼音引导`;
+        const voiceInfo = audioManifest
+          ? `自然神经语音 MP3 已就绪（${audioManifest.count} 条，支持锁屏后台播放）`
+          : `音频清单未加载，当前暂用浏览器内置语音`;
+        bankStats.innerHTML = `${voiceInfo}<br />当前词库：${label}。所有播报过的 MP3 会自动缓存在本机供离线使用；自定义词条会回退到备用系统音色。`;
       }
 
       function nextItem() {
         if (prefs.mode === 'scenes') {
-          if (prefs.combo && Math.random() < 0.35) {
-            const text = generateDynamicScene();
-            lastOutput = text;
-            return { display: text, sub: '停留在画面里', speak: text, isScene: true };
-          }
           if (!sceneQueue.length) sceneQueue = shuffle(DEFAULT_SCENES, lastOutput);
           const text = sceneQueue.pop();
           lastOutput = text;
@@ -1347,7 +1293,7 @@
           const out = {
             display: word,
             sub: `${pinyinState.seed.word} · ${letter}`,
-            speak: `${letter}，${word}`,
+            speak: word, // directly play natural MP3 word clip
             isScene: false
           };
           pinyinState.wordIdx += 1;
@@ -1364,11 +1310,12 @@
           return out;
         }
 
-        // Default: mix of curated words (non-repeating Fisher-Yates) + dynamic combos
-        if (prefs.combo && !customWords.length && Math.random() < 0.38) {
-          const phrase = generateComboWord();
-          lastOutput = phrase;
-          return { display: phrase, sub: `第 ${wordCountSpoken + 1} 个画面`, speak: phrase, isScene: phrase.length > 5 };
+        // Mix mode: pure natural MP3 words (+ optional natural MP3 mini-scenes)
+        if (prefs.mixScenes && !customWords.length && Math.random() < 0.22) {
+          if (!sceneQueue.length) sceneQueue = shuffle(DEFAULT_SCENES, lastOutput);
+          const s = sceneQueue.pop();
+          lastOutput = s;
+          return { display: s, sub: '停留在画面里', speak: s, isScene: true };
         }
         if (!wordQueue.length) wordQueue = shuffle(getWordBank(), lastOutput);
         const word = wordQueue.pop();
@@ -1376,8 +1323,8 @@
         return { display: word, sub: `第 ${wordCountSpoken + 1} 个词`, speak: word, isScene: word.length > 6 };
       }
 
-      // --- Speech ---
-      function speak(text) {
+      // --- Speak: Pre-generated Neural MP3 First, speechSynthesis Fallback ---
+      function speakFallback(text) {
         if (!('speechSynthesis' in window)) return;
         try {
           window.speechSynthesis.cancel();
@@ -1385,11 +1332,27 @@
           const voice = pickVoice();
           if (voice) utter.voice = voice;
           utter.lang = voice ? voice.lang : 'zh-CN';
-          utter.rate = prefs.rate;
-          utter.pitch = 0.92;
+          utter.rate = Math.max(0.6, Math.min(1.1, prefs.rate * 0.85));
+          utter.pitch = 0.94;
           utter.volume = Math.max(0.05, prefs.voiceVol * getFadeFactor());
           window.speechSynthesis.speak(utter);
         } catch {}
+      }
+
+      function speak(text) {
+        const file = audioManifest && audioManifest.items ? audioManifest.items[text] : null;
+        if (file) {
+          try {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            voiceAudio.pause();
+            voiceAudio.src = `./audio/${file}`;
+            voiceAudio.playbackRate = prefs.rate;
+            try { voiceAudio.volume = Math.max(0.05, prefs.voiceVol * getFadeFactor()); } catch {}
+            voiceAudio.play().catch(() => speakFallback(text));
+            return;
+          } catch {}
+        }
+        speakFallback(text);
       }
 
       // --- Playback Loop ---
@@ -1423,8 +1386,8 @@
           blackoutWord.style.opacity = '';
         }, 180);
 
+        updateMediaSession(item.display);
         speak(item.speak);
-        updateNoiseVolume();
         scheduleNext();
       }
 
@@ -1456,7 +1419,9 @@
           return;
         }
         updateSummary();
-        updateNoiseVolume();
+        try {
+          if (prefs.noiseOn) bedAudio.volume = Math.max(0.05, getFadeFactor());
+        } catch {}
         if (nextTriggerMs > 0 && currentIntervalMs > 0) {
           const elapsed = currentIntervalMs - (nextTriggerMs - Date.now());
           progressBar.style.width = `${Math.max(0, Math.min(100, (elapsed / currentIntervalMs) * 100))}%`;
@@ -1472,7 +1437,7 @@
         if (prefs.timerMin > 0 && !endTimeMs) {
           endTimeMs = Date.now() + prefs.timerMin * 60000;
         }
-        ensureNoiseStarted();
+        syncBedAudio(true);
         requestWakeLock();
         clearInterval(tickIntervalId);
         tickIntervalId = setInterval(updateTick, 250);
@@ -1481,6 +1446,7 @@
 
       function pauseSession() {
         isPlaying = false;
+        nextTriggerMs = 0;
         clearTimeout(nextTimerId);
         clearTimeout(wordSwapTimerId);
         clearInterval(tickIntervalId);
@@ -1491,8 +1457,9 @@
         wordDisplay.style.opacity = '1';
         blackoutWord.style.opacity = '';
         progressBar.style.width = '0%';
+        try { voiceAudio.pause(); } catch {}
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        stopNoise();
+        stopBedAudio();
         releaseWakeLock();
         updateSummary();
       }
@@ -1539,9 +1506,8 @@
         rateLabel.textContent = `${prefs.rate.toFixed(2)}×`;
         voiceVolRange.value = prefs.voiceVol;
         voiceVolLabel.textContent = `${Math.round(prefs.voiceVol * 100)}%`;
-        noiseVolRange.value = prefs.noiseVol;
-        noiseVolLabel.textContent = `${Math.round(prefs.noiseVol * 100)}%`;
-        comboToggle.checked = !!prefs.combo;
+        noiseToggle.checked = !!prefs.noiseOn;
+        mixScenesToggle.checked = !!prefs.mixScenes;
         jitterToggle.checked = !!prefs.jitter;
         updateSummary();
         updateBankStats();
@@ -1600,20 +1566,14 @@
         savePrefs();
       });
 
-      noiseVolRange.addEventListener('input', () => {
-        prefs.noiseVol = Number(noiseVolRange.value);
-        noiseVolLabel.textContent = `${Math.round(prefs.noiseVol * 100)}%`;
+      noiseToggle.addEventListener('change', () => {
+        prefs.noiseOn = noiseToggle.checked;
         savePrefs();
-        if (isPlaying) ensureNoiseStarted();
+        if (isPlaying) syncBedAudio(true);
       });
 
-      voiceSelect.addEventListener('change', () => {
-        prefs.voiceURI = voiceSelect.value;
-        savePrefs();
-      });
-
-      comboToggle.addEventListener('change', () => {
-        prefs.combo = comboToggle.checked;
+      mixScenesToggle.addEventListener('change', () => {
+        prefs.mixScenes = mixScenesToggle.checked;
         savePrefs();
       });
 
@@ -1622,13 +1582,14 @@
         savePrefs();
       });
 
+      voiceSelect.addEventListener('change', () => {
+        prefs.voiceURI = voiceSelect.value;
+        savePrefs();
+      });
+
       document.getElementById('testVoiceBtn').addEventListener('click', () => {
-        if (prefs.noiseVol > 0) {
-          ensureNoiseStarted();
-          setTimeout(() => { if (!isPlaying) stopNoise(); }, 3500);
-        }
         speak('放轻松，轻轻呼吸，想象一只晒暖的折纸小船。');
-        showToast('正在试听');
+        showToast(audioManifest ? '正在播放自然神经语音' : '正在试听备用语音');
       });
 
       document.getElementById('resetBtn').addEventListener('click', () => {
@@ -1702,6 +1663,7 @@
       }
 
       syncUI();
+      loadAudioManifest();
     })();
   </script>
 </body>
