@@ -1,9 +1,12 @@
-const CACHE_NAME = 'cognitive-shuffle-v3';
+const CACHE_NAME = 'cognitive-shuffle-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
+  './icon-180.png',
+  './icon-192.png',
+  './icon-512.png',
   './audio/manifest.json',
   './audio/pink_noise.wav',
   './audio/silence.wav'
@@ -52,7 +55,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML/manifest so updates land promptly, fallback to cache offline
+  // Network-first for HTML/manifest so updates land promptly
   if (url.pathname.endsWith('.html') || url.pathname.endsWith('manifest.json') || url.pathname.endsWith('/')) {
     event.respondWith(
       fetch(event.request)
