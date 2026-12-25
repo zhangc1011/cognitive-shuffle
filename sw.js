@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cognitive-shuffle-v4';
+const CACHE_NAME = 'cognitive-shuffle-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
 
-  // Runtime-cache MP3 audio clips lazily on first play
   if (url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3')) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
@@ -55,7 +54,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML/manifest so updates land promptly
   if (url.pathname.endsWith('.html') || url.pathname.endsWith('manifest.json') || url.pathname.endsWith('/')) {
     event.respondWith(
       fetch(event.request)

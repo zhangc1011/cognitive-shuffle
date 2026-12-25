@@ -1,7 +1,7 @@
 {
-  "name": "晚安洗牌 · 认知洗牌助眠",
+  "name": "晚安洗牌",
   "short_name": "晚安洗牌",
-  "description": "像素夜灯风格、自然神经语音的认知洗牌助眠工具，支持随机词、微画面、拼音联想与锁屏后台播放。",
+  "description": "极简黑白风格、自然神经语音的认知洗牌助眠工具。",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
