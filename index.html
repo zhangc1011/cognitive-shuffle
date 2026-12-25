@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="晚安洗牌" />
+  <title>晚安洗牌</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0b0b0d;
+      --surface-elevated: #141417;
+      --border: rgba(255, 224, 178, 0.08);
+      --text: #cfc2ae;
+      --text-dim: #736a5e;
+      --text-faint: #3c362f;
+      --accent: #c49b63;
+      --accent-soft: rgba(196, 155, 99, 0.13);
+      --accent-border: rgba(196, 155, 99, 0.3);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+      padding: 18px 22px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Ultra-minimal Top Bar */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16px;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+    }
+
+    .moon-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #d6b179 0%, #86663b 100%);
+      position: relative;
+      flex-shrink: 0;
+      opacity: 0.8;
+    }
+
+    .moon-dot::after {
+      content: "";
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--bg);
+      top: 0;
+      right: -2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      background: var(--surface-elevated);
+      color: var(--text);
+    }
+
+    /* Minimal Mode Pills */
+    .mode-bar {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .mode-pill {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-faint);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .mode-pill.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    /* Pure Centered Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 10px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .breath-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.24;
+      margin-bottom: 34px;
+      transition: opacity 0.4s;
+    }
+
+    .stage.playing .breath-dot {
+      animation: breathe 6.5s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.85); opacity: 0.18; box-shadow: 0 0 0 rgba(196, 155, 99, 0); }
+      50% { transform: scale(1.65); opacity: 0.65; box-shadow: 0 0 22px rgba(196, 155, 99, 0.35); }
+    }
+
+    .word-display {
+      font-size: 38px;
+      font-weight: 300;
+      letter-spacing: 0.12em;
+      line-height: 1.5;
+      color: var(--text);
+      min-height: 1.5em;
+      max-width: 100%;
+      transition: opacity 0.45s ease;
+    }
+
+    .word-display.scene {
+      font-size: 24px;
+      letter-spacing: 0.05em;
+      line-height: 1.65;
+    }
+
+    .word-sub {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--text-faint);
+      letter-spacing: 0.08em;
+      min-height: 18px;
+    }
+
+    .progress-track {
+      width: 96px;
+      height: 2px;
+      background: rgba(255, 224, 178, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 34px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: rgba(196, 155, 99, 0.45);
+      transition: width 0.25s linear;
+    }
+
+    /* Bottom Dock */
+    .dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .summary-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-dim);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+
+    .summary-chip:active {
+      background: var(--surface-elevated);
+      color: var(--text);
+    }
+
+    .primary-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .side-btn {
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+
+    .side-btn:active {
+      background: var(--surface-elevated);
+      color: var(--text);
+    }
+
+    .play-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s, box-shadow 0.25s;
+    }
+
+    .play-btn:active {
+      transform: scale(0.94);
+    }
+
+    .play-btn.active {
+      background: rgba(196, 155, 99, 0.2);
+      box-shadow: 0 0 32px rgba(196, 155, 99, 0.16);
+    }
+
+    /* Bottom Sheet Settings Drawer */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: #0d0d10;
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 18px 20px calc(24px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sheet-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: var(--text);
+    }
+
+    .close-text {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 13px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    .control-head strong {
+      color: var(--text);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 224, 178, 0.1);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #000;
+      cursor: pointer;
+    }
+
+    .timer-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .select-input {
+      width: 100%;
+      background: #060608;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-dim);
+      gap: 12px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 224, 178, 0.12);
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+      background: var(--accent);
+      top: 2px;
+    }
+
+    .inline-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .ghost-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .ghost-btn:active {
+      background: var(--surface-elevated);
+      color: var(--text);
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--text-faint);
+      line-height: 1.65;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    /* Blackout Overlay */
+    .blackout {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #000000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 36px;
+      touch-action: manipulation;
+    }
+
+    .blackout.open {
+      display: flex;
+    }
+
+    .blackout-word {
+      font-size: 26px;
+      font-weight: 300;
+      color: rgba(196, 155, 99, 0.13);
+      letter-spacing: 0.12em;
+      line-height: 1.6;
+      max-width: 90%;
+      transition: opacity 0.5s;
+    }
+
+    .blackout-timer {
+      margin-top: 16px;
+      font-size: 12px;
+      color: rgba(196, 155, 99, 0.1);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+    }
+
+    .blackout-hint {
+      position: fixed;
+      bottom: calc(28px + var(--safe-bottom));
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 11px;
+      color: rgba(196, 155, 99, 0.14);
+      letter-spacing: 0.05em;
+    }
+
+    .blackout-exit {
+      position: fixed;
+      top: calc(18px + var(--safe-top));
+      right: 18px;
+      border: 1px solid rgba(196, 155, 99, 0.1);
+      background: transparent;
+      color: rgba(196, 155, 99, 0.24);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Custom Word Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+      padding-bottom: calc(16px + var(--safe-bottom));
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: #101014;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .modal p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    .modal textarea {
+      width: 100%;
+      height: 180px;
+      background: #060608;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      resize: none;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(18px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #171512;
+      border: 1px solid var(--accent-border);
+      color: var(--text);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 120;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div>
+      <header>
+        <div class="brand">
+          <div class="moon-dot" aria-hidden="true"></div>
+          <span>晚安洗牌</span>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="openSettingsBtn" title="设置" aria-label="设置">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+          <button class="icon-btn" id="enterBlackoutBtn" title="暗屏" aria-label="暗屏">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="mode-bar" role="tablist" aria-label="模式">
+        <button class="mode-pill active" data-mode="mix" role="tab" aria-selected="true">随机词</button>
+        <button class="mode-pill" data-mode="scenes" role="tab" aria-selected="false">微画面</button>
+        <button class="mode-pill" data-mode="pinyin" role="tab" aria-selected="false">拼音法</button>
+      </div>
+    </div>
+
+    <section class="stage" id="stage" aria-live="polite">
+      <div class="breath-dot"></div>
+      <div class="word-display" id="wordDisplay">轻点开始</div>
+      <div class="word-sub" id="wordSub">闭上眼睛，随词想象</div>
+      <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+    </section>
+
+    <div class="dock">
+      <button class="summary-chip" id="summaryChip">20 分钟 · 间隔 9 秒</button>
+      <div class="primary-actions">
+        <button class="side-btn" id="blackoutQuickBtn">暗屏</button>
+        <button class="play-btn" id="playBtn" aria-label="开始或暂停">
+          <svg id="playIcon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.5v13l11-6.5L8 5.5z"/>
+          </svg>
+          <svg id="pauseIcon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+            <rect x="6.5" y="5" width="4" height="14" rx="1"/>
+            <rect x="13.5" y="5" width="4" height="14" rx="1"/>
+          </svg>
+        </button>
+        <button class="side-btn" id="nextBtn">下一个</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Settings Bottom Sheet -->
+  <div class="sheet-backdrop" id="settingsSheet">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>播放设置</h2>
+        <button class="close-text" id="closeSettingsBtn">完成</button>
+      </div>
+
+      <div class="control-row">
+        <div class="control-head">
+          <span>定时停止（末尾渐弱）</span>
+          <strong id="timerLabel">20 分钟</strong>
+        </div>
+        <div class="timer-chips" id="timerChips">
+          <button class="chip" data-min="10">10分</button>
+          <button class="chip" data-min="15">15分</button>
+          <button class="chip active" data-min="20">20分</button>
+          <button class="chip" data-min="30">30分</button>
+          <button class="chip" data-min="45">45分</button>
+          <button class="chip" data-min="0">不限</button>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <div class="control-head">
+          <span>播报间隔</span>
+          <strong id="intervalLabel">9 秒</strong>
+        </div>
+        <input type="range" id="intervalRange" min="5" max="18" step="1" value="9" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-head">
+          <span>语速</span>
+          <strong id="rateLabel">0.80×</strong>
+        </div>
+        <input type="range" id="rateRange" min="0.55" max="1.05" step="0.05" value="0.80" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-head">
+          <span>语音音量</span>
+          <strong id="voiceVolLabel">65%</strong>
+        </div>
+        <input type="range" id="voiceVolRange" min="0.15" max="1" step="0.05" value="0.65" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-head">
+          <span>柔和底噪（粉红噪音）</span>
+          <strong id="noiseVolLabel">8%</strong>
+        </div>
+        <input type="range" id="noiseVolRange" min="0" max="0.35" step="0.01" value="0.08" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-head">
+          <span>朗读音色</span>
+          <span id="voiceCount" style="font-size:11px;color:var(--text-faint);">加载中</span>
+        </div>
+        <select class="select-input" id="voiceSelect">
+          <option value="">自动选择中文柔和音色</option>
+        </select>
+      </div>
+
+      <div class="toggle-row">
+        <span>混入随机修饰词（提升新鲜感）</span>
+        <label class="switch">
+          <input type="checkbox" id="comboToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <span>间隔微随机（±1.5 秒）</span>
+        <label class="switch">
+          <input type="checkbox" id="jitterToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="inline-actions">
+        <button class="ghost-btn" id="testVoiceBtn">试听</button>
+        <button class="ghost-btn" id="openCustomBtn">词库</button>
+        <button class="ghost-btn" id="resetBtn">重置</button>
+      </div>
+
+      <div class="note" id="bankStats">
+        当前词库：加载中<br />
+        提示：浏览器实时语音（speechSynthesis）在手机<strong>锁屏</strong>后可能被系统挂起。睡前建议点「暗屏」并调低屏幕亮度（OLED 纯黑几乎不发光）。若要真正锁屏后台播报，需改用预生成 MP3 音频流。
+      </div>
+    </div>
+  </div>
+
+  <!-- Pure Black OLED Overlay -->
+  <div class="blackout" id="blackout">
+    <button class="blackout-exit" id="exitBlackoutBtn">退出</button>
+    <div class="blackout-word" id="blackoutWord">晚安</div>
+    <div class="blackout-timer" id="blackoutTimer"></div>
+    <div class="blackout-hint">轻触换词 · 双击暂停或继续</div>
+  </div>
+
+  <!-- Custom Word Bank Modal -->
+  <div class="modal-backdrop" id="customModal">
+    <div class="modal">
+      <h2>自定义词库</h2>
+      <p>每行一个词或短画面，保存后会替代默认基础词库；留空恢复内置词库。</p>
+      <textarea id="customTextarea" placeholder="例如：&#10;温热的陶瓷杯&#10;窗台上的绿萝&#10;折纸小船"></textarea>
+      <div class="modal-actions">
+        <button class="ghost-btn" id="closeCustomBtn">取消</button>
+        <button class="ghost-btn" id="restoreDefaultBtn">恢复默认</button>
+        <button class="btn-primary" id="saveCustomBtn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      // --- Expanded Neutral, Concrete, Visualizable Chinese Word Bank ---
+      const DEFAULT_WORDS = [
+        // 居家与小物
+        '木椅子', '红雨伞', '纸飞机', '陶瓷杯', '白羽毛', '旧木箱', '玻璃珠', '小风铃',
+        '棉毛毯', '小沙漏', '帆布包', '木梳子', '竹编篮', '铜钥匙', '长凳', '窗帘',
+        '百叶窗', '木门', '台阶', '花盆', '洒水壶', '篱笆', '枕头', '抱枕',
+        '被单', '摇椅', '藤椅', '小圆桌', '书架', '地毯', '台灯', '蜡烛',
+        '灯笼', '小木盘', '茶壶', '茶杯', '汤勺', '瓷碗', '保温杯', '筷子筒',
+        '隔热垫', '玻璃瓶', '陶罐', '收纳筐', '小挂钟', '书挡', '坐垫', '羊毛毡',
+        '棉拖鞋', '小木梯', '屏风', '托盘', '杯垫', '纸灯罩', '小夜灯', '花瓶',
+        '布窗帘', '晾衣夹', '门铃', '摇铃', '小方巾', '棉手帕', '香囊', '干花束',
+        // 文具、手作与乐器
+        '牛皮纸', '信封', '钢笔', '橡皮', '彩笔', '笔记本', '放大镜', '指南针',
+        '书签', '邮票', '明信片', '折扇', '毛线球', '布偶', '木偶', '积木',
+        '拼图', '画笔', '调色盘', '水彩盒', '折纸鹤', '小风车', '气球', '肥皂泡',
+        '吉他', '口琴', '鼓面', '铃铛', '竹笛', '木琴', '小手鼓', '琴键',
+        '八音盒', '针线盒', '纽扣', '丝带', '棉绳', '麻布袋', '印章', '砚台',
+        '宣纸', '镇纸', '小陶偶', '万花筒', '沙画瓶', '风筝', '竹蜻蜓', '毽子',
+        // 衣物与随身
+        '围巾', '手套', '行李箱', '遮阳帽', '凉鞋', '帆布鞋', '发夹', '镜子',
+        '针织帽', '草帽', '小口袋', '绒毛袜', '棉布衫', '披肩', '贝雷帽', '雨靴',
+        '零钱包', '怀表', '纸袋', '藤包', '折伞', '毛衣', '亚麻布', '方格巾',
+        // 自然与天象
+        '白云', '彩虹', '露珠', '云朵', '雪山', '微风', '晚霞', '月亮',
+        '薄雾', '小雨', '雪花', '冰块', '朝露', '星光', '晴空', '月影',
+        '小溪', '湖泊', '瀑布', '沙滩', '浅滩', '海浪', '浪花', '鹅卵石',
+        '石板路', '沙丘', '山谷', '草原', '稻田', '梯田', '小径', '石桥',
+        '木桥', '浮桥', '灯塔', '木屋', '庭院', '凉亭', '走廊', '露台',
+        '小帆船', '木筏', '小船', '渔网', '码头', '秋千', '吊床', '滑梯',
+        '瓦片', '砖墙', '石阶', '青苔', '雨滴', '霜花', '冰柱', '水洼',
+        // 植物与草木
+        '向日葵', '蒲公英', '绿松树', '白桦林', '荷叶', '松果', '橡子', '桂花',
+        '茉莉', '薰衣草', '绿萝', '仙人掌', '薄荷叶', '银杏叶', '红枫叶', '竹子',
+        '柳树', '梧桐叶', '榕树', '杉树', '樱花', '梨花', '杏花', '山茶花',
+        '雏菊', '风信子', '郁金香', '铃兰', '荷花', '芦苇', '四叶草', '车前草',
+        '爬山虎', '多肉', '苔藓', '蕨类', '三叶草', '小蘑菇', '木耳', '松针',
+        '柳絮', '花瓣', '花苞', '嫩芽', '树枝', '枯叶', '藤蔓', '麦穗',
+        // 温顺动物与自然生物
+        '蝴蝶', '蜗牛', '青蛙', '蜻蜓', '锦鲤', '海星', '贝壳', '海螺壳',
+        '天鹅', '松鼠', '梅花鹿', '小橘猫', '白鸽', '萤火虫', '乌龟', '小刺猬',
+        '长颈鹿', '小羊羔', '小白兔', '小鸭子', '企鹅', '海豚', '小刺鱼', '水母',
+        '知更鸟', '麻雀', '瓢虫', '蜜蜂', '蚕宝宝', '小马驹', '考拉', '水獭',
+        '浣熊', '小狐狸', '海豹', '小海龟', '白鹤', '喜鹊', '燕子', '大象',
+        // 食物与果蔬
+        '青苹果', '紫葡萄', '热豆浆', '饭团', '馒头', '小南瓜', '胡萝卜', '蓝莓',
+        '草莓', '桃子', '梨子', '橙子', '柠檬', '椰子', '芒果', '猕猴桃',
+        '樱桃', '柿子', '石榴', '板栗', '核桃', '花生', '红薯', '玉米',
+        '蜂蜜', '饼干', '蛋卷', '面包', '吐司', '年糕', '汤圆', '饺子',
+        '荷包蛋', '米糕', '桂花糕', '红豆沙', '绿豆汤', '温牛奶', '花草茶', '橘皮',
+        '莲子', '百合', '芝麻', '麦芽糖', '山楂', '枣子', '杏仁', '松子',
+        '腰果', '豆荚', '黄瓜', '番茄', '豌豆', '白萝卜', '藕片', '土豆'
+      ];
+
+      // Neutral sensory/visual modifiers for dynamic randomization
+      const MODIFIERS = [
+        '浅白色的', '暖黄色的', '淡蓝色的', '淡绿色的', '米白色的', '灰蓝色的',
+        '毛茸茸的', '圆润的', '软软的', '平滑的', '微凉的', '晒暖的',
+        '木质的', '陶瓷的', '亚麻的', '编织的', '透明的', '磨砂的',
+        '小小的', '宽宽的', '折纸的', '手绘的', '旧旧的', '轻飘飘的',
+        '沾着露水的', '安静的', '淡紫色的', '浅粉色的', '银白色的', '浅灰色的'
+      ];
+
+      const NOUNS_FOR_COMBO = [
+        '小杯子', '纸船', '风铃', '羽毛', '抱枕', '木盒', '石子', '小碗',
+        '纽扣', '围巾', '篮子', '花盆', '贝壳', '玻璃球', '风车', '树叶',
+        '云朵', '小灯笼', '木勺', '布偶', '折扇', '气球', '信封', '笔记本',
+        '茶杯', '小椅子', '毛毯', '蜡烛', '小沙漏', '蘑菇', '小蘑菇', '丝带',
+        '秋千', '圆桌', '罐子', '拖鞋', '画笔', '草帽', '钥匙', '方巾',
+        '松果', '鹅卵石', '雨伞', '铃铛', '书签', '地毯', '泡泡', '坐垫',
+        '枕头', '木牌', '小勺子', '明信片', '小木船', '毛线球', '窗帘', '花瓶'
+      ];
+
+      const DEFAULT_SCENES = [
+        '窗台上晒着太阳的一盆绿萝',
+        '平静的湖面上飘着一片白羽毛',
+        '慢慢转动的白色小风车',
+        '石板路上滚过一颗透明露珠',
+        '浅色亚麻窗帘随微风轻轻鼓起',
+        '木桌上放着一只冒热气的陶瓷杯',
+        '阳光穿过树叶在地面晃动',
+        '一只折纸小船顺着小溪漂远',
+        '铺满鹅卵石的浅水滩',
+        '绵软的白云在蓝天上缓慢移动',
+        '风铃在屋檐下发出很轻的响声',
+        '金黄色的银杏叶落在草地上',
+        '安静庭院里的木质秋千轻轻摇晃',
+        '海边沙滩上散落的白色贝壳',
+        '书页被微风轻轻翻过一角',
+        '傍晚淡橘色的云停在山谷上方',
+        '小蜗牛在潮湿的树皮上慢慢爬行',
+        '玻璃瓶里插着两枝薰衣草',
+        '木质小桥倒映在安静的河水中',
+        '晒干的棉被带着暖暖的阳光味',
+        '屋顶瓦片上落着一层细碎的薄雪',
+        '竹林深处洒下几道柔和的光',
+        '草地上开着几朵白色小野花',
+        '远处白色灯塔在薄雾中安静伫立',
+        '荷叶中央滚来滚去的一颗小水珠',
+        '橙色的小纸飞机滑过安静的房间',
+        '午后藤椅在阳台上微微晃动',
+        '细沙在透明沙漏里安静往下流',
+        '圆润的玻璃珠静静躺在木盘里',
+        '微凉的风吹过宽阔的稻田',
+        '一朵蒲公英在空中慢慢飘荡',
+        '小木屋门前铺着一条青石小径',
+        '浅蓝色海浪轻轻拍打着细软沙滩',
+        '茶杯里浮着两片慢慢舒展的茶叶',
+        '树枝上停着一只打盹的小白鸽',
+        '夕阳下慢慢漂浮的一群肥皂泡',
+        '窗边挂着一串透明的水晶挂饰',
+        '清晨草叶尖上闪着微光的露水',
+        '藤编篮子里装着几个红苹果',
+        '松软的落叶铺满安静的林间小路',
+        '透明碗里泡着几颗圆润的蓝莓',
+        '温暖的台灯光落在合上的旧书上',
+        '远处缓缓移动的一片浅灰云层',
+        '浅浅的溪水绕过圆圆的灰色石头',
+        '一叠整齐叠放的米白色棉毛巾',
+        '屋檐下安静垂着的一串小雨滴',
+        '木架子上摆着几个大小不同的陶罐',
+        '阳光照在微微起皱的浅蓝床单上',
+        '几片淡粉色樱花落在石板台阶上',
+        '一只白猫蜷缩在晒暖的草编垫上'
+      ];
+
+      // Dynamic mini-scene generator pieces
+      const SCENE_PLACES = [
+        '木桌上', '窗台边', '浅草地上', '屋檐下', '平静的湖边',
+        '鹅卵石小路上', '阳台的藤椅上', '阳光照到的角落', '安静的庭院里',
+        '细软的沙滩上', '清澈的小溪旁', '松软的落叶上', '木桥栏杆上', '书架的角落'
+      ];
+      const SCENE_STATES = [
+        '静静放着', '轻轻停着', '慢慢滚过', '被微风吹动着', '微微发着暖光', '倒映在水中'
+      ];
+
+      const PINYIN_BANK = {
+        B: ['白云', '杯子', '贝壳', '薄荷', '布偶', '板栗', '白鸽', '饼干', '百叶窗', '抱枕'],
+        C: ['草地', '茶杯', '窗帘', '彩虹', '长凳', '橙子', '瓷碗', '刺猬', '雏菊', '草帽'],
+        D: ['灯塔', '稻田', '蛋卷', '笛子', '吊床', '斗笠', '大象', '地毯', '多肉', '灯笼'],
+        F: ['风铃', '帆船', '枫叶', '风车', '蜂蜜', '风筝', '风扇', '饭团', '风信子', '方巾'],
+        G: ['果园', '古镇', '谷仓', '公园', '桂花', '柑橘', '橄榄', '高松', '干花', '钢笔'],
+        H: ['湖面', '花盆', '海星', '荷叶', '画笔', '蝴蝶', '红叶', '海螺', '核桃', '花瓣'],
+        J: ['橘子', '积木', '锦鲤', '吉他', '剪纸', '旧书', '坚果', '卷饼', '饺子', '镜子'],
+        L: ['露珠', '梨子', '凉亭', '蜡烛', '菱角', '铃铛', '绿萝', '蓝莓', '柳树', '芦苇'],
+        M: ['木屋', '毛毯', '棉花', '芒果', '蜜蜂', '梅花', '蘑菇', '木梳', '木琴', '麦穗'],
+        P: ['苹果', '蒲公英', '葡萄', '泡沫', '屏风', '琵琶', '皮箱', '拼图', '泡泡', '披肩'],
+        Q: ['秋千', '青蛙', '棋盘', '蜻蜓', '气球', '琴键', '青苔', '清茶', '企鹅', '晴空'],
+        S: ['松树', '石桥', '沙漏', '树叶', '水壶', '书签', '丝带', '扇子', '松鼠', '水洼'],
+        T: ['陶罐', '庭院', '桃子', '藤椅', '台灯', '天鹅', '糖果', '梯子', '汤圆', '吐司'],
+        W: ['瓦片', '微风', '蜗牛', '围巾', '梧桐', '晚霞', '乌龟', '苇草', '温牛奶', '万花筒'],
+        X: ['溪流', '橡果', '雪花', '向日葵', '小船', '杏仁', '绣球', '香囊', '星光', '雪山'],
+        Y: ['云朵', '月亮', '雨伞', '邮票', '樱桃', '椰子', '砚台', '摇椅', '银杏', '雨靴'],
+        Z: ['纸船', '竹林', '枕头', '折扇', '珍珠', '砖墙', '桌面', '指南针', '纸飞机', '坐垫']
+      };
+
+      const SEED_WORDS = [
+        { word: '苹果', letters: ['P', 'G'] },
+        { word: '海风', letters: ['H', 'F'] },
+        { word: '云朵', letters: ['Y', 'D'] },
+        { word: '木屋', letters: ['M', 'W'] },
+        { word: '森林', letters: ['S', 'L'] },
+        { word: '秋叶', letters: ['Q', 'Y'] },
+        { word: '白帆', letters: ['B', 'F'] },
+        { word: '茶杯', letters: ['C', 'B'] },
+        { word: '溪流', letters: ['X', 'L'] },
+        { word: '灯塔', letters: ['D', 'T'] },
+        { word: '月光', letters: ['Y', 'G'] },
+        { word: '花盆', letters: ['H', 'P'] },
+        { word: '竹林', letters: ['Z', 'L'] },
+        { word: '微光', letters: ['W', 'G'] },
+        { word: '星海', letters: ['X', 'H'] },
+        { word: '沙丘', letters: ['S', 'Q'] },
+        { word: '草地', letters: ['C', 'D'] },
+        { word: '松果', letters: ['S', 'G'] },
+        { word: '风车', letters: ['F', 'C'] },
+        { word: '晚霞', letters: ['W', 'X'] }
+      ];
+
+      // --- Storage & State ---
+      const STORAGE_KEY = 'cognitive_shuffle_prefs_v2';
+      const CUSTOM_KEY = 'cognitive_shuffle_custom_words_v1';
+
+      const defaultPrefs = {
+        mode: 'mix',
+        timerMin: 20,
+        intervalSec: 9,
+        rate: 0.80,
+        voiceVol: 0.65,
+        noiseVol: 0.08,
+        combo: true,
+        jitter: true,
+        voiceURI: ''
+      };
+
+      const prefs = Object.assign({}, defaultPrefs, loadJSON(STORAGE_KEY, {}));
+      if (!['mix', 'scenes', 'pinyin'].includes(prefs.mode)) prefs.mode = 'mix';
+      let customWords = loadJSON(CUSTOM_KEY, []);
+
+      let isPlaying = false;
+      let nextTimerId = null;
+      let wordSwapTimerId = null;
+      let tickIntervalId = null;
+      let endTimeMs = null;
+      let nextTriggerMs = 0;
+      let currentIntervalMs = prefs.intervalSec * 1000;
+      let wakeLock = null;
+      let wordCountSpoken = 0;
+
+      // Shuffle queues + cross-round anti-repeat
+      let wordQueue = [];
+      let sceneQueue = [];
+      let seedQueue = [];
+      let lastOutput = '';
+      let pinyinState = null;
+
+      // Web Audio pink noise
+      let audioCtx = null;
+      let noiseSource = null;
+      let noiseGain = null;
+
+      // --- DOM Refs ---
+      const stage = document.getElementById('stage');
+      const wordDisplay = document.getElementById('wordDisplay');
+      const wordSub = document.getElementById('wordSub');
+      const progressBar = document.getElementById('progressBar');
+      const summaryChip = document.getElementById('summaryChip');
+      const playBtn = document.getElementById('playBtn');
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const nextBtn = document.getElementById('nextBtn');
+      const settingsSheet = document.getElementById('settingsSheet');
+      const timerLabel = document.getElementById('timerLabel');
+      const intervalRange = document.getElementById('intervalRange');
+      const intervalLabel = document.getElementById('intervalLabel');
+      const rateRange = document.getElementById('rateRange');
+      const rateLabel = document.getElementById('rateLabel');
+      const voiceVolRange = document.getElementById('voiceVolRange');
+      const voiceVolLabel = document.getElementById('voiceVolLabel');
+      const noiseVolRange = document.getElementById('noiseVolRange');
+      const noiseVolLabel = document.getElementById('noiseVolLabel');
+      const voiceSelect = document.getElementById('voiceSelect');
+      const voiceCount = document.getElementById('voiceCount');
+      const comboToggle = document.getElementById('comboToggle');
+      const jitterToggle = document.getElementById('jitterToggle');
+      const bankStats = document.getElementById('bankStats');
+      const blackout = document.getElementById('blackout');
+      const blackoutWord = document.getElementById('blackoutWord');
+      const blackoutTimer = document.getElementById('blackoutTimer');
+      const customModal = document.getElementById('customModal');
+      const customTextarea = document.getElementById('customTextarea');
+      const toastEl = document.getElementById('toast');
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function savePrefs() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch {}
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      function shuffle(arr, avoidFirst) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        // Prevent immediate back-to-back repeat across rounds (queue pops from end)
+        if (avoidFirst && copy.length > 1 && copy[copy.length - 1] === avoidFirst) {
+          const swapIdx = Math.floor(Math.random() * (copy.length - 1));
+          [copy[copy.length - 1], copy[swapIdx]] = [copy[swapIdx], copy[copy.length - 1]];
+        }
+        return copy;
+      }
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      // --- Voices ---
+      let availableVoices = [];
+      function populateVoices() {
+        if (!('speechSynthesis' in window)) {
+          voiceCount.textContent = '不支持语音';
+          return;
+        }
+        const all = window.speechSynthesis.getVoices() || [];
+        const zhVoices = all.filter(v => /zh|cmn|chinese|mandarin/i.test(v.lang + ' ' + v.name));
+        availableVoices = zhVoices.length ? zhVoices : all;
+        const prev = prefs.voiceURI;
+        voiceSelect.innerHTML = '<option value="">自动选择中文柔和音色</option>';
+        availableVoices.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} (${v.lang})`;
+          voiceSelect.appendChild(opt);
+        });
+        if (prev && availableVoices.some(v => v.voiceURI === prev)) {
+          voiceSelect.value = prev;
+        }
+        voiceCount.textContent = zhVoices.length ? `${zhVoices.length} 个中文音色` : (all.length ? `${all.length} 个音色` : '加载中');
+      }
+
+      function pickVoice() {
+        if (!availableVoices.length) populateVoices();
+        if (prefs.voiceURI) {
+          const chosen = availableVoices.find(v => v.voiceURI === prefs.voiceURI);
+          if (chosen) return chosen;
+        }
+        const score = (v) => {
+          let s = 0;
+          if (/zh[-_]CN/i.test(v.lang)) s += 10;
+          else if (/zh/i.test(v.lang)) s += 5;
+          if (/natural|online|enhanced|premium|ting-?ting|xiaoxiao|yating|meijia|sinji|yu-?shu/i.test(v.name)) s += 6;
+          if (v.localService) s += 2;
+          return s;
+        };
+        return availableVoices.slice().sort((a, b) => score(b) - score(a))[0] || null;
+      }
+
+      if ('speechSynthesis' in window) {
+        populateVoices();
+        window.speechSynthesis.onvoiceschanged = populateVoices;
+      }
+
+      // --- Fade Factor ---
+      function getFadeFactor() {
+        if (!endTimeMs || !prefs.timerMin) return 1;
+        const remain = endTimeMs - Date.now();
+        const fadeMs = Math.min(120000, prefs.timerMin * 60000 * 0.25);
+        if (remain >= fadeMs) return 1;
+        return Math.max(0.08, remain / fadeMs);
+      }
+
+      // --- Pink Noise Bed ---
+      function ensureNoiseStarted() {
+        if (prefs.noiseVol <= 0) {
+          stopNoise();
+          return;
+        }
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          if (!noiseSource) {
+            const bufferSize = audioCtx.sampleRate * 4;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < bufferSize; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.99886 * b0 + white * 0.0555179;
+              b1 = 0.99332 * b1 + white * 0.0750759;
+              b2 = 0.96900 * b2 + white * 0.1538520;
+              b3 = 0.86650 * b3 + white * 0.3104856;
+              b4 = 0.55000 * b4 + white * 0.5329522;
+              b5 = -0.7616 * b5 - white * 0.0168980;
+              data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+              b6 = white * 0.115926;
+            }
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+            source.loop = true;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 900;
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            source.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            source.start();
+
+            noiseSource = source;
+            noiseGain = gain;
+          }
+          updateNoiseVolume();
+        } catch {}
+      }
+
+      function updateNoiseVolume() {
+        if (!audioCtx || !noiseGain) return;
+        const target = isPlaying ? Math.max(0.0001, prefs.noiseVol * getFadeFactor()) : 0.0001;
+        noiseGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        noiseGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.35);
+      }
+
+      function stopNoise() {
+        if (noiseGain && audioCtx) {
+          noiseGain.gain.cancelScheduledValues(audioCtx.currentTime);
+          noiseGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.2);
+        }
+        if (noiseSource) {
+          const s = noiseSource;
+          noiseSource = null;
+          noiseGain = null;
+          setTimeout(() => { try { s.stop(); s.disconnect(); } catch {} }, 500);
+        }
+      }
+
+      // --- Wake Lock ---
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => { wakeLock = null; });
+          }
+        } catch {}
+      }
+
+      async function releaseWakeLock() {
+        try {
+          if (wakeLock) {
+            await wakeLock.release();
+            wakeLock = null;
+          }
+        } catch {}
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isPlaying) requestWakeLock();
+      });
+
+      // --- Multi-Layer Randomized Prompt Engine ---
+      function getWordBank() {
+        return customWords.length ? customWords : DEFAULT_WORDS;
+      }
+
+      function generateComboWord() {
+        const mod = pickRandom(MODIFIERS);
+        const noun = pickRandom(NOUNS_FOR_COMBO);
+        return mod + noun;
+      }
+
+      function generateDynamicScene() {
+        return `${pickRandom(SCENE_PLACES)}${pickRandom(SCENE_STATES)}${pickRandom(MODIFIERS)}${pickRandom(NOUNS_FOR_COMBO)}`;
+      }
+
+      function updateBankStats() {
+        const baseCount = getWordBank().length;
+        const comboCount = MODIFIERS.length * NOUNS_FOR_COMBO.length;
+        const sceneCombo = SCENE_PLACES.length * SCENE_STATES.length * comboCount;
+        const label = customWords.length ? `自定义 ${baseCount} 词` : `内置 ${baseCount} 词`;
+        bankStats.innerHTML =
+          `当前词库：${label} · ${DEFAULT_SCENES.length} 微画面 · ${SEED_WORDS.length} 组拼音引导词` +
+          `（开启动态组合后可扩展 ${comboCount.toLocaleString()} 种短语 / 无限微画面）。<br />` +
+          `提示：浏览器实时语音（speechSynthesis）在手机<strong>锁屏</strong>后可能被系统挂起。睡前建议点「暗屏」并调低屏幕亮度（OLED 纯黑几乎不发光）。若需真正锁屏后台播报，下一步可改用预生成 MP3 音频流。`;
+      }
+
+      function nextItem() {
+        if (prefs.mode === 'scenes') {
+          if (prefs.combo && Math.random() < 0.35) {
+            const text = generateDynamicScene();
+            lastOutput = text;
+            return { display: text, sub: '停留在画面里', speak: text, isScene: true };
+          }
+          if (!sceneQueue.length) sceneQueue = shuffle(DEFAULT_SCENES, lastOutput);
+          const text = sceneQueue.pop();
+          lastOutput = text;
+          return { display: text, sub: '停留在画面里', speak: text, isScene: true };
+        }
+
+        if (prefs.mode === 'pinyin') {
+          if (!pinyinState) {
+            if (!seedQueue.length) seedQueue = shuffle(SEED_WORDS, lastOutput);
+            const seed = seedQueue.pop();
+            pinyinState = {
+              seed,
+              letterIdx: 0,
+              wordsForLetter: shuffle(PINYIN_BANK[seed.letters[0]] || []).slice(0, 3),
+              wordIdx: 0,
+              announcedSeed: false
+            };
+          }
+          if (!pinyinState.announcedSeed) {
+            pinyinState.announcedSeed = true;
+            const seq = pinyinState.seed.letters.join(' · ');
+            lastOutput = pinyinState.seed.word;
+            return {
+              display: `引导词：${pinyinState.seed.word}`,
+              sub: seq,
+              speak: `引导词，${pinyinState.seed.word}`,
+              isScene: false
+            };
+          }
+          const letter = pinyinState.seed.letters[pinyinState.letterIdx];
+          const word = pinyinState.wordsForLetter[pinyinState.wordIdx];
+          lastOutput = word;
+          const out = {
+            display: word,
+            sub: `${pinyinState.seed.word} · ${letter}`,
+            speak: `${letter}，${word}`,
+            isScene: false
+          };
+          pinyinState.wordIdx += 1;
+          if (pinyinState.wordIdx >= pinyinState.wordsForLetter.length) {
+            pinyinState.letterIdx += 1;
+            if (pinyinState.letterIdx >= pinyinState.seed.letters.length) {
+              pinyinState = null;
+            } else {
+              const nextLetter = pinyinState.seed.letters[pinyinState.letterIdx];
+              pinyinState.wordsForLetter = shuffle(PINYIN_BANK[nextLetter] || []).slice(0, 3);
+              pinyinState.wordIdx = 0;
+            }
+          }
+          return out;
+        }
+
+        // Default: mix of curated words (non-repeating Fisher-Yates) + dynamic combos
+        if (prefs.combo && !customWords.length && Math.random() < 0.38) {
+          const phrase = generateComboWord();
+          lastOutput = phrase;
+          return { display: phrase, sub: `第 ${wordCountSpoken + 1} 个画面`, speak: phrase, isScene: phrase.length > 5 };
+        }
+        if (!wordQueue.length) wordQueue = shuffle(getWordBank(), lastOutput);
+        const word = wordQueue.pop();
+        lastOutput = word;
+        return { display: word, sub: `第 ${wordCountSpoken + 1} 个词`, speak: word, isScene: word.length > 6 };
+      }
+
+      // --- Speech ---
+      function speak(text) {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          const voice = pickVoice();
+          if (voice) utter.voice = voice;
+          utter.lang = voice ? voice.lang : 'zh-CN';
+          utter.rate = prefs.rate;
+          utter.pitch = 0.92;
+          utter.volume = Math.max(0.05, prefs.voiceVol * getFadeFactor());
+          window.speechSynthesis.speak(utter);
+        } catch {}
+      }
+
+      // --- Playback Loop ---
+      function scheduleNext() {
+        clearTimeout(nextTimerId);
+        if (!isPlaying) return;
+        const base = prefs.intervalSec * 1000;
+        const jitter = prefs.jitter ? (Math.random() * 3000 - 1500) : 0;
+        currentIntervalMs = Math.max(4000, base + jitter);
+        nextTriggerMs = Date.now() + currentIntervalMs;
+        nextTimerId = setTimeout(stepOnce, currentIntervalMs);
+      }
+
+      function stepOnce() {
+        if (!isPlaying) return;
+        if (endTimeMs && Date.now() >= endTimeMs) {
+          finishSession();
+          return;
+        }
+        const item = nextItem();
+        wordCountSpoken += 1;
+        wordDisplay.style.opacity = '0.16';
+        blackoutWord.style.opacity = '0.04';
+        clearTimeout(wordSwapTimerId);
+        wordSwapTimerId = setTimeout(() => {
+          wordDisplay.textContent = item.display;
+          wordDisplay.classList.toggle('scene', !!item.isScene);
+          wordSub.textContent = item.sub;
+          blackoutWord.textContent = item.display;
+          wordDisplay.style.opacity = '1';
+          blackoutWord.style.opacity = '';
+        }, 180);
+
+        speak(item.speak);
+        updateNoiseVolume();
+        scheduleNext();
+      }
+
+      function formatRemain(ms) {
+        if (ms <= 0) return '00:00';
+        const sec = Math.ceil(ms / 1000);
+        return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+      }
+
+      function updateSummary() {
+        if (isPlaying && endTimeMs) {
+          const txt = formatRemain(endTimeMs - Date.now());
+          summaryChip.textContent = `剩余 ${txt} · 间隔 ${prefs.intervalSec} 秒`;
+          blackoutTimer.textContent = txt;
+        } else {
+          const t = prefs.timerMin > 0 ? `${prefs.timerMin} 分钟` : '不限时';
+          summaryChip.textContent = `${t} · 间隔 ${prefs.intervalSec} 秒`;
+          blackoutTimer.textContent = '';
+        }
+      }
+
+      function updateTick() {
+        if (!isPlaying) {
+          progressBar.style.width = '0%';
+          return;
+        }
+        if (endTimeMs && Date.now() >= endTimeMs) {
+          finishSession();
+          return;
+        }
+        updateSummary();
+        updateNoiseVolume();
+        if (nextTriggerMs > 0 && currentIntervalMs > 0) {
+          const elapsed = currentIntervalMs - (nextTriggerMs - Date.now());
+          progressBar.style.width = `${Math.max(0, Math.min(100, (elapsed / currentIntervalMs) * 100))}%`;
+        }
+      }
+
+      function startSession() {
+        isPlaying = true;
+        stage.classList.add('playing');
+        playBtn.classList.add('active');
+        playIcon.style.display = 'none';
+        pauseIcon.style.display = 'block';
+        if (prefs.timerMin > 0 && !endTimeMs) {
+          endTimeMs = Date.now() + prefs.timerMin * 60000;
+        }
+        ensureNoiseStarted();
+        requestWakeLock();
+        clearInterval(tickIntervalId);
+        tickIntervalId = setInterval(updateTick, 250);
+        stepOnce();
+      }
+
+      function pauseSession() {
+        isPlaying = false;
+        clearTimeout(nextTimerId);
+        clearTimeout(wordSwapTimerId);
+        clearInterval(tickIntervalId);
+        stage.classList.remove('playing');
+        playBtn.classList.remove('active');
+        playIcon.style.display = 'block';
+        pauseIcon.style.display = 'none';
+        wordDisplay.style.opacity = '1';
+        blackoutWord.style.opacity = '';
+        progressBar.style.width = '0%';
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        stopNoise();
+        releaseWakeLock();
+        updateSummary();
+      }
+
+      function finishSession() {
+        pauseSession();
+        endTimeMs = null;
+        wordDisplay.classList.remove('scene');
+        wordDisplay.textContent = '晚安';
+        wordSub.textContent = '已自动停止';
+        blackoutWord.textContent = '晚安';
+        updateSummary();
+      }
+
+      function resetSession() {
+        pauseSession();
+        endTimeMs = null;
+        wordCountSpoken = 0;
+        wordQueue = [];
+        sceneQueue = [];
+        seedQueue = [];
+        pinyinState = null;
+        lastOutput = '';
+        wordDisplay.classList.remove('scene');
+        wordDisplay.textContent = '轻点开始';
+        wordSub.textContent = '闭上眼睛，随词想象';
+        blackoutWord.textContent = '晚安';
+        updateSummary();
+      }
+
+      function syncUI() {
+        document.querySelectorAll('.mode-pill').forEach(btn => {
+          const active = btn.dataset.mode === prefs.mode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('#timerChips .chip').forEach(ch => {
+          ch.classList.toggle('active', Number(ch.dataset.min) === prefs.timerMin);
+        });
+        timerLabel.textContent = prefs.timerMin > 0 ? `${prefs.timerMin} 分钟` : '不限时';
+        intervalRange.value = prefs.intervalSec;
+        intervalLabel.textContent = `${prefs.intervalSec} 秒`;
+        rateRange.value = prefs.rate;
+        rateLabel.textContent = `${prefs.rate.toFixed(2)}×`;
+        voiceVolRange.value = prefs.voiceVol;
+        voiceVolLabel.textContent = `${Math.round(prefs.voiceVol * 100)}%`;
+        noiseVolRange.value = prefs.noiseVol;
+        noiseVolLabel.textContent = `${Math.round(prefs.noiseVol * 100)}%`;
+        comboToggle.checked = !!prefs.combo;
+        jitterToggle.checked = !!prefs.jitter;
+        updateSummary();
+        updateBankStats();
+      }
+
+      // --- Events ---
+      document.querySelectorAll('.mode-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          prefs.mode = btn.dataset.mode;
+          pinyinState = null;
+          savePrefs();
+          syncUI();
+          if (isPlaying) {
+            clearTimeout(nextTimerId);
+            stepOnce();
+          }
+        });
+      });
+
+      playBtn.addEventListener('click', () => isPlaying ? pauseSession() : startSession());
+      nextBtn.addEventListener('click', () => isPlaying ? stepOnce() : startSession());
+      stage.addEventListener('click', () => isPlaying ? stepOnce() : startSession());
+
+      function openSettings() { settingsSheet.classList.add('open'); }
+      function closeSettings() { settingsSheet.classList.remove('open'); }
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      summaryChip.addEventListener('click', openSettings);
+      document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+      settingsSheet.addEventListener('click', (e) => { if (e.target === settingsSheet) closeSettings(); });
+
+      document.querySelectorAll('#timerChips .chip').forEach(ch => {
+        ch.addEventListener('click', () => {
+          prefs.timerMin = Number(ch.dataset.min);
+          endTimeMs = prefs.timerMin > 0 && isPlaying ? Date.now() + prefs.timerMin * 60000 : null;
+          savePrefs();
+          syncUI();
+        });
+      });
+
+      intervalRange.addEventListener('input', () => {
+        prefs.intervalSec = Number(intervalRange.value);
+        intervalLabel.textContent = `${prefs.intervalSec} 秒`;
+        updateSummary();
+        savePrefs();
+      });
+
+      rateRange.addEventListener('input', () => {
+        prefs.rate = Number(rateRange.value);
+        rateLabel.textContent = `${prefs.rate.toFixed(2)}×`;
+        savePrefs();
+      });
+
+      voiceVolRange.addEventListener('input', () => {
+        prefs.voiceVol = Number(voiceVolRange.value);
+        voiceVolLabel.textContent = `${Math.round(prefs.voiceVol * 100)}%`;
+        savePrefs();
+      });
+
+      noiseVolRange.addEventListener('input', () => {
+        prefs.noiseVol = Number(noiseVolRange.value);
+        noiseVolLabel.textContent = `${Math.round(prefs.noiseVol * 100)}%`;
+        savePrefs();
+        if (isPlaying) ensureNoiseStarted();
+      });
+
+      voiceSelect.addEventListener('change', () => {
+        prefs.voiceURI = voiceSelect.value;
+        savePrefs();
+      });
+
+      comboToggle.addEventListener('change', () => {
+        prefs.combo = comboToggle.checked;
+        savePrefs();
+      });
+
+      jitterToggle.addEventListener('change', () => {
+        prefs.jitter = jitterToggle.checked;
+        savePrefs();
+      });
+
+      document.getElementById('testVoiceBtn').addEventListener('click', () => {
+        if (prefs.noiseVol > 0) {
+          ensureNoiseStarted();
+          setTimeout(() => { if (!isPlaying) stopNoise(); }, 3500);
+        }
+        speak('放轻松，轻轻呼吸，想象一只晒暖的折纸小船。');
+        showToast('正在试听');
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        resetSession();
+        closeSettings();
+        showToast('已重置');
+      });
+
+      // Blackout overlay
+      function openBlackout() {
+        blackout.classList.add('open');
+        if (!isPlaying) blackoutWord.textContent = '轻触开始';
+      }
+      document.getElementById('enterBlackoutBtn').addEventListener('click', openBlackout);
+      document.getElementById('blackoutQuickBtn').addEventListener('click', openBlackout);
+      document.getElementById('exitBlackoutBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        blackout.classList.remove('open');
+      });
+
+      let lastTap = 0;
+      let singleTapTimer = null;
+      blackout.addEventListener('click', (e) => {
+        if (e.target.id === 'exitBlackoutBtn') return;
+        const now = Date.now();
+        if (now - lastTap < 300) {
+          clearTimeout(singleTapTimer);
+          lastTap = 0;
+          if (isPlaying) pauseSession();
+          else startSession();
+        } else {
+          lastTap = now;
+          singleTapTimer = setTimeout(() => {
+            if (isPlaying) stepOnce();
+            else startSession();
+          }, 260);
+        }
+      });
+
+      // Custom Word Modal
+      document.getElementById('openCustomBtn').addEventListener('click', () => {
+        customTextarea.value = customWords.join('\n');
+        customModal.classList.add('open');
+      });
+      document.getElementById('closeCustomBtn').addEventListener('click', () => customModal.classList.remove('open'));
+      customModal.addEventListener('click', (e) => { if (e.target === customModal) customModal.classList.remove('open'); });
+      document.getElementById('restoreDefaultBtn').addEventListener('click', () => {
+        customWords = [];
+        try { localStorage.removeItem(CUSTOM_KEY); } catch {}
+        customTextarea.value = '';
+        wordQueue = [];
+        updateBankStats();
+        customModal.classList.remove('open');
+        showToast(`已恢复默认（${DEFAULT_WORDS.length} 词）`);
+      });
+      document.getElementById('saveCustomBtn').addEventListener('click', () => {
+        const list = customTextarea.value.split(/\r?\n|[,，、]/).map(s => s.trim()).filter(Boolean);
+        customWords = list;
+        wordQueue = [];
+        try {
+          if (list.length) localStorage.setItem(CUSTOM_KEY, JSON.stringify(list));
+          else localStorage.removeItem(CUSTOM_KEY);
+        } catch {}
+        updateBankStats();
+        customModal.classList.remove('open');
+        showToast(list.length ? `已保存 ${list.length} 词` : '已切回默认词库');
+      });
+
+      if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      syncUI();
+    })();
+  </script>
+</body>
+</html>
